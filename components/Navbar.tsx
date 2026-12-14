@@ -65,12 +65,21 @@ export function Navbar() {
       position="sticky"
       top="0"
       zIndex="sticky"
-      bg="bg/90"
-      backdropFilter="blur(10px)"
-      borderBottomWidth="1px"
-      borderColor="border"
+      pt={{ base: 2, md: 3 }}
+      pointerEvents="none" // only the glass bar itself is clickable, not the gap around it
     >
-      <Container maxW="6xl" px={{ base: 4, md: 8 }}>
+      <Container maxW="6xl" px={{ base: 3, md: 8 }}>
+        {/* Floating glass bar */}
+        <Box
+          pointerEvents="auto"
+          px={{ base: 3, md: 4 }}
+          rounded="2xl"
+          borderWidth="1px"
+          borderColor="border/60"
+          bg="bg/55"
+          backdropFilter="blur(18px) saturate(170%)"
+          boxShadow="0 8px 30px -12px rgba(0,0,0,0.35)"
+        >
         <Flex h="14" align="center" justify="space-between" gap={2}>
           <Button
             asChild
@@ -205,6 +214,7 @@ export function Navbar() {
             </Stack>
           </Box>
         )}
+        </Box>
       </Container>
     </Box>
   );

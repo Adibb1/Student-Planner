@@ -381,4 +381,29 @@ for (const strategy of ["balanced", "early"] as const) {
   console.log("✓ order: chapters follow each other, recap last, unordered mode free");
 }
 
+// ── 13. Overdue work: as soon as possible, relax time counts, no 2-day cut-off ───────────
+{
+  const evening = new Date(2026, 11, 14, 19, 40).getTime(); // Monday evening
+  const overdue: Task = {
+    id: "od", title: "Late report", subjectId: null, kind: "assignment",
+    dueAt: iso(evening - 2 * 86_400_000), estimateMin: 120, loggedMin: 0, priority: "medium",
+    status: "todo", createdAt: iso(evening - 5 * 86_400_000), completedAt: null,
+  };
+  const plan = planSchedule({ now: evening, mode: "full", settings, subjects, classes: [], tasks: [overdue], blocks: [] });
+  const placed = plan.create.reduce((a, b) => a + minutes(b), 0);
+  assert.equal(placed, 120, "all overdue minutes placed");
+  assert.equal(plan.unscheduled.length, 0);
+  const first = Math.min(...plan.create.map((b) => Date.parse(b.start)));
+  assert.ok(first < atTime(addDays(startOfDay(evening), 1), "05:00"), "starts tonight, not days later");
+  assert.ok(plan.create.some((b) => b.stretch === "relax"), "tonight's relax time is used to get it done");
+  assert.ok(plan.create.every((b) => b.stretch !== "late"), "no late nights for overdue work");
+
+  // with relax time switched off it still gets placed, just in free time
+  const strict = { ...settings, scheduling: { ...settings.scheduling, allowStretch: false } };
+  const p2 = planSchedule({ now: evening, mode: "full", settings: strict, subjects, classes: [], tasks: [overdue], blocks: [] });
+  assert.equal(p2.create.reduce((a, b) => a + minutes(b), 0), 120);
+  assert.ok(p2.create.every((b) => !b.stretch));
+  console.log("✓ overdue: placed as soon as possible, relax time allowed");
+}
+
 console.log("\nAll scheduler checks passed.");

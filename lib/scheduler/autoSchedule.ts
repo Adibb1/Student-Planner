@@ -55,7 +55,9 @@ export type PlanResult = {
 };
 
 const MAX_HORIZON_DAYS = 60;
-const OVERDUE_GRACE_DAYS = 2;
+// Work that is already overdue has no real deadline any more: do it as soon as possible,
+// looking up to this many days ahead (it may also use relax time, see `urgentIds`).
+const OVERDUE_HORIZON_DAYS = 14;
 
 /** Splits a number of minutes into sensible session lengths. */
 export function splitSessions(total: number, cfg: Settings["scheduling"]): number[] {
@@ -189,7 +191,7 @@ export function planSchedule(input: PlanInput): PlanResult {
     const hard = hardOf(t);
     if (due > now) return hard !== null ? Math.min(due, hard) : due;
     // already overdue: with a hard limit use it, otherwise a short grace period
-    return hard !== null ? hard : now + OVERDUE_GRACE_DAYS * DAY;
+    return hard !== null ? hard : now + OVERDUE_HORIZON_DAYS * DAY;
   };
   const priorityWeight = { high: 0, medium: 1, low: 2 } as const;
   const stretchAllowed = cfg.allowStretch !== false;
@@ -278,7 +280,9 @@ export function planSchedule(input: PlanInput): PlanResult {
   // Tasks filled strictly in time order: the ones that must follow others, and the first of such a chain.
   const freeInGroup = new Map<string, number>();
   for (const w of work) if (w.task.orderGroup && !w.task.sequential) freeInGroup.set(w.task.orderGroup, (freeInGroup.get(w.task.orderGroup) || 0) + 1);
-  const chronoOf = (t: Task) => !!t.sequential || (!!t.orderGroup && freeInGroup.get(t.orderGroup) === 1 && todo.some((o) => o.orderGroup === t.orderGroup && o.sequential));
+  // Overdue work is urgent: filled in time order (as soon as possible) and allowed to use relax time.
+  const urgentIds = new Set(work.filter((w) => w.overdue).map((w) => w.task.id));
+  const chronoOf = (t: Task) => urgentIds.has(t.id) || !!t.sequential || (!!t.orderGroup && freeInGroup.get(t.orderGroup) === 1 && todo.some((o) => o.orderGroup === t.orderGroup && o.sequential));
 
   const predecessors = (t: Task) =>
     t.sequential && t.orderGroup
@@ -336,13 +340,20 @@ export function planSchedule(input: PlanInput): PlanResult {
       if (pass === 1 && (c.perDayCount.get(day) || 0) >= c.perDayCap) continue;
       // When an exam is close and the chapters must follow each other, time order beats the daily limit.
       const ignoreCap = pass === 3 || (chronoOf(c.task) && c.hardDays.length <= 2);
-      const capLeft = ignoreCap ? Infinity : cfg.maxDailyStudyMin - (dayLoad.get(day) || 0);
+      const capLeft = ignoreCap ? Infinity : cfg.maxDailyStudyMin * (urgentIds.has(c.task.id) ? 1.5 : 1) - (dayLoad.get(day) || 0);
       if (capLeft < minUseful) continue;
 
       const room = (s: { start: number; end: number }) =>
         Math.min(floorMinutes((s.end - s.start) / MIN, 5), floorMinutes(capLeft, 5));
 
-      const candidates = slotsOf(day)
+      // Overdue work does not have to wait for free time: your relax time counts too.
+      const relaxToo: FreeSlot[] =
+        stretchAllowed && urgentIds.has(c.task.id)
+          ? stretchOf(day)
+              .filter((x) => x.kind === "relax")
+              .map((x) => ({ start: x.start, end: x.end, subjectId: null, stretch: "relax" as const }))
+          : [];
+      const candidates = [...slotsOf(day), ...relaxToo]
         .map((s) => {
           const clipped = pass === 1 ? inWindow(s, day, c.task.window) : s;
           return {
@@ -618,7 +629,7 @@ export function planSchedule(input: PlanInput): PlanResult {
     const parts: string[] = [];
     if (stretchStats.relaxMin) parts.push(`${stretchStats.relaxMin} min of your relax time`);
     if (stretchStats.lateMin) parts.push(`${stretchStats.lateMin} min after your normal bed time`);
-    warnings.push(`Tight schedule: used ${parts.join(" and ")} to fit your study plan before the exam.`);
+    warnings.push(`Tight schedule: used ${parts.join(" and ")} to fit your work in time.`);
   }
 
   return result;

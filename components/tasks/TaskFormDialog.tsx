@@ -11,7 +11,7 @@ import { priorities, taskKinds } from "@/config/site";
 import { usePlanner } from "@/context/PlannerContext";
 import { formatDurationShort, parseDuration } from "@/lib/duration";
 import { fmtDuration, fromDateAndTime, fromLocalInput, toDateInput, toLocalInput } from "@/lib/format";
-import { toastPlan } from "@/lib/notify";
+import { toastPlan, toastSaved } from "@/lib/notify";
 import { HOUR, MIN, addDays, atTime, legacyDoneMinutes, remainingMinutes, startOfDay, weekdayOf } from "@/lib/scheduler";
 import type { Priority, Task, TaskKind } from "@/lib/types";
 
@@ -209,10 +209,10 @@ export function TaskFormDialog({
       const changedPlan = data.estimateMin !== task.estimateMin || data.dueAt !== task.dueAt || workedChanged || optionsChanged;
       const patch = workedChanged ? { ...data, loggedMin: Math.max(0, workedInput - legacy) } : data;
       const plan = updateTask(task.id, patch, { replan: changedPlan && draft.autoPlan, pin });
-      toastPlan(plan, pin ? "Preferred time saved and the rest re-planned" : "Task updated and re-planned");
+      toastPlan(plan, pin ? "Preferred time saved and the rest re-planned" : "Task saved and re-planned", "Task saved");
     } else {
       const { plan } = addTask(data, { autoPlan: draft.autoPlan, pin });
-      toastPlan(plan, "Task added");
+      toastPlan(plan, "Task added", "Task added");
     }
     onClose();
   };
@@ -235,6 +235,7 @@ export function TaskFormDialog({
             onClick={() => {
               if (confirm(`Delete "${task.title}" and its planned sessions?`)) {
                 deleteTask(task.id);
+                toastSaved("Task deleted");
                 onClose();
               }
             }}

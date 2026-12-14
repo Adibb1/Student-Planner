@@ -4,8 +4,20 @@ import { toaster } from "@/components/ui/toaster";
 import type { PlanSummary } from "@/context/PlannerContext";
 import { fmtDuration, fmtTime } from "@/lib/format";
 
-export function toastPlan(plan: PlanSummary | null, success = "Schedule updated") {
-  if (!plan) return;
+/** Small green pop-up after something was saved or deleted. */
+export function toastSaved(title: string, description?: string) {
+  toaster.create({ type: "success", title, description, duration: 3000 });
+}
+
+/**
+ * Pop-up after the planner changed your schedule.
+ * `whenNoPlan` is shown (as a plain "saved" pop-up) when nothing had to be re-planned.
+ */
+export function toastPlan(plan: PlanSummary | null, success = "Schedule updated", whenNoPlan?: string) {
+  if (!plan) {
+    if (whenNoPlan) toastSaved(whenNoPlan);
+    return;
+  }
 
   const stretchText = plan.stretch
     ? `Tight schedule: ${[

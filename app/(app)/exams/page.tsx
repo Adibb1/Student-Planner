@@ -24,7 +24,7 @@ import { PlanPreview } from "@/components/PlanPreview";
 import { usePlanner } from "@/context/PlannerContext";
 import { formatDurationShort, parseDuration } from "@/lib/duration";
 import { countdown, fmtDateTime, fmtDuration, fromLocalInput, toLocalInput } from "@/lib/format";
-import { toastPlan } from "@/lib/notify";
+import { toastPlan, toastSaved } from "@/lib/notify";
 import { HOUR, addDays, atTime, chaptersAllEqual, examChapters, examIsOrdered, startOfDay, studyTaskTitle } from "@/lib/scheduler";
 import type { Exam } from "@/lib/types";
 
@@ -153,15 +153,18 @@ export default function ExamsPage() {
             (dateMoved ? "\n\nBecause the date or time changed, re-planning is recommended." : ""),
         );
         updateExam(draft.id, data, { replan });
+        if (!replan) toastSaved("Exam saved", "Your study sessions were left as they are.");
       } else {
         updateExam(draft.id, data);
+        toastSaved("Exam saved");
       }
       if (!draftHasPlan && draft.makePlan) {
-        toastPlan(generateStudyPlan(draft.id, { ...data, id: draft.id }).plan, "Study plan created");
+        toastPlan(generateStudyPlan(draft.id, { ...data, id: draft.id }).plan, "Exam saved and study plan created", "Exam saved");
       }
     } else {
       const id = addExam(data as Omit<Exam, "id">);
-      if (draft.makePlan) toastPlan(generateStudyPlan(id, { ...data, id }).plan, "Study plan created");
+      if (draft.makePlan) toastPlan(generateStudyPlan(id, { ...data, id }).plan, "Exam added and study plan created", "Exam added");
+      else toastSaved("Exam added");
     }
     setDraft(null);
   };
@@ -353,6 +356,7 @@ export default function ExamsPage() {
               onClick={() => {
                 if (draft.id && confirm("Delete this exam and its study tasks?")) {
                   deleteExam(draft.id);
+                  toastSaved("Exam deleted");
                   setDraft(null);
                 }
               }}

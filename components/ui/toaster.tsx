@@ -14,6 +14,7 @@ import {
 export const toaster = createToaster({
   placement: "bottom-end",
   pauseOnPageIdle: true,
+  duration: 4000,
 });
 
 export function Toaster() {
@@ -21,7 +22,15 @@ export function Toaster() {
     <Portal>
       <ChakraToaster toaster={toaster} insetInline={{ mdDown: "4" }}>
         {(toast) => (
-          <Toast.Root width={{ md: "sm" }}>
+          <Toast.Root
+            width={{ md: "sm" }}
+            rounded="2xl"
+            borderWidth="1px"
+            borderColor="border/60"
+            bg="bg/75"
+            backdropFilter="blur(16px) saturate(160%)"
+            boxShadow="0 10px 30px -10px rgba(0,0,0,0.45)"
+          >
             {toast.type === "loading" ? (
               <Spinner size="sm" color="teal.500" />
             ) : (

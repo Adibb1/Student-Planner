@@ -9,6 +9,7 @@ import { FormDialog } from "@/components/ui/FormDialog";
 import { subjectColors, weekdayLong } from "@/config/site";
 import { usePlanner } from "@/context/PlannerContext";
 import { fmtHHMM } from "@/lib/format";
+import { toastSaved } from "@/lib/notify";
 import type { StudySlot, Subject, SubjectColor, Weekday } from "@/lib/types";
 
 type Draft = { id?: string; name: string; code: string; color: SubjectColor; studySlots: StudySlot[] };
@@ -36,6 +37,7 @@ export default function SubjectsPage() {
     };
     if (draft.id) updateSubject(draft.id, data);
     else addSubject(data as Omit<Subject, "id">);
+    toastSaved(draft.id ? "Subject saved" : "Subject added");
     setDraft(null);
   };
 
@@ -109,7 +111,10 @@ export default function SubjectsPage() {
                         variant="ghost"
                         colorPalette="red"
                         onClick={() => {
-                          if (confirm(`Delete "${s.name}"? Its classes will be removed too. Tasks stay, without a subject.`)) deleteSubject(s.id);
+                          if (confirm(`Delete "${s.name}"? Its classes will be removed too. Tasks stay, without a subject.`)) {
+                            deleteSubject(s.id);
+                            toastSaved("Subject deleted");
+                          }
                         }}
                       >
                         <LuTrash2 />

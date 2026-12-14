@@ -13,6 +13,7 @@ import { classKinds, weekOrder, weekdayLong, weekdayShort } from "@/config/site"
 import { usePlanner } from "@/context/PlannerContext";
 import { buildDayItems, itemColor, startOfWeek } from "@/lib/agenda";
 import { fmtDate, fmtHHMM } from "@/lib/format";
+import { toastSaved } from "@/lib/notify";
 import { addDays, startOfDay, weekdayOf } from "@/lib/scheduler";
 import type { ClassKind, ClassSession, Weekday } from "@/lib/types";
 
@@ -63,6 +64,7 @@ export default function TimetablePage() {
         room: draft.room.trim() || undefined,
         kind: draft.kind,
       });
+      toastSaved("Class saved");
     } else {
       for (const day of draft.days) {
         addClass({
@@ -74,6 +76,7 @@ export default function TimetablePage() {
           kind: draft.kind,
         });
       }
+      toastSaved(draft.days.length > 1 ? `${draft.days.length} classes added` : "Class added");
     }
     setDraft(null);
   };
@@ -296,6 +299,7 @@ export default function TimetablePage() {
               onClick={() => {
                 if (draft.id && confirm("Delete this class?")) {
                   deleteClass(draft.id);
+                  toastSaved("Class deleted");
                   setDraft(null);
                 }
               }}
