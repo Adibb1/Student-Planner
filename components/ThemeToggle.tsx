@@ -1,7 +1,7 @@
 "use client";
 
 import { IconButton } from "@chakra-ui/react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/ui/theme";
 import { useEffect, useState } from "react";
 import { LuMoon, LuSun } from "react-icons/lu";
 

@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Provider } from "@/components/ui/provider";
 import { site } from "@/config/site";
+import { themeInitScript } from "@/lib/theme";
 
 // A clean, modern sans-serif used for everything (headings and body).
 const sans = Plus_Jakarta_Sans({
@@ -12,17 +13,10 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: `${site.name} | Student Planner`,
-    template: `%s | ${site.name}`,
-  },
+  title: { default: `${site.name} | Student Planner`, template: `%s | ${site.name}` },
   description: site.description,
   applicationName: site.name,
-  appleWebApp: {
-    capable: true,
-    title: site.name,
-    statusBarStyle: "black-translucent",
-  },
+  appleWebApp: { capable: true, title: site.name, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -33,7 +27,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={sans.variable} suppressHydrationWarning>
+    <html lang="en" className={`dark ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Sets light/dark before the page paints. A script is fine here because this is a server component. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <Provider>{children}</Provider>
       </body>
