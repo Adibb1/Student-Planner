@@ -17,7 +17,6 @@ const config = defineConfig({
     body: {
       fontFeatureSettings: '"cv11", "ss01"',
       letterSpacing: "-0.005em",
-      WebkitFontSmoothing: "antialiased",
       backgroundImage:
         "radial-gradient(48rem 26rem at 8% -8%, rgba(20,184,166,0.13), transparent 70%), radial-gradient(40rem 24rem at 100% 0%, rgba(99,102,241,0.09), transparent 70%)",
       backgroundRepeat: "no-repeat",
